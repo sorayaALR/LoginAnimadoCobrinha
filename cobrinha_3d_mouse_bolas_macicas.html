@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cobrinha 3D que segue o mouse</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-image:url(fundo.png);
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      cursor: none;
+      font-family: Arial, sans-serif;
+    }
+
+    .stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+
+    }
+
+    .ball {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-radius: 50%;
+      transform: translate3d(-50%, -50%, 0);
+      will-change: transform;
+      pointer-events: none;
+      box-shadow:
+        inset -8px -10px 13px rgba(0, 0, 0, 0.34),
+        inset 5px 6px 10px rgba(255, 255, 255, 0.10),
+        0 11px 9px rgba(0, 0, 0, 0.42),
+        0 3px 3px rgba(0, 0, 0, 0.35);
+    }
+
+    .ball::after {
+      content: "";
+      position: absolute;
+      left: 18%;
+      top: 12%;
+      width: 38%;
+      height: 28%;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.10);
+      filter: blur(7px);
+      transform: rotate(-25deg);
+    }
+
+    .hint {
+      position: fixed;
+      left: 24px;
+      bottom: 22px;
+      color: rgba(255,255,255,0.45);
+      font-size: 13px;
+      letter-spacing: .4px;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="stage" id="stage"></main>
+  <div class="hint">mova o mouse pela tela</div>
+
+  <script>
+    const stage = document.getElementById("stage");
+
+    const ballsConfig = [
+      { size: 48, color: "#ef3131", damp: 7  },
+      { size: 42, color: "#e77f2a", damp: 8  },
+      { size: 38, color: "#d7e729", damp: 9  },
+      { size: 37, color: "#4adc2f", damp: 10 },
+      { size: 35, color: "#35d2b6", damp: 10 },
+      { size: 32, color: "#2f86d9", damp: 10 },
+      { size: 29, color: "#313bdc", damp: 10 },
+      { size: 25, color: "#5232d7", damp: 10 },
+      { size: 22, color: "#9830df", damp: 10 },
+      { size: 16, color: "#df2cae", damp: 10 },
+      { size: 12, color: "#db272d", damp: 10 }
+    ];
+
+    const center = {
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2
+    };
+
+    let mouse = { ...center };
+
+    const balls = ballsConfig.map((config, index) => {
+      const el = document.createElement("div");
+      el.className = "ball";
+      el.style.width = `${config.size}px`;
+      el.style.height = `${config.size}px`;
+      el.style.background = `
+        radial-gradient(circle at 30% 24%,
+          ${shadeColor(config.color, 18)} 0%,
+          ${config.color} 38%,
+          ${shadeColor(config.color, -8)} 72%,
+          ${shadeColor(config.color, -22)} 100%
+        )
+      `;
+      el.style.zIndex = String(100 - index);
+      stage.appendChild(el);
+
+      return {
+        el,
+        x: center.x - index * 42,
+        y: center.y,
+        size: config.size,
+        damp: config.damp
+      };
+    });
+
+    window.addEventListener("mousemove", (event) => {
+      mouse.x = event.clientX;
+      mouse.y = event.clientY;
+    });
+
+    window.addEventListener("touchmove", (event) => {
+      const touch = event.touches[0];
+      mouse.x = touch.clientX;
+      mouse.y = touch.clientY;
+    }, { passive: true });
+
+    window.addEventListener("resize", () => {
+      mouse.x = window.innerWidth / 2;
+      mouse.y = window.innerHeight / 2;
+    });
+
+    function animate() {
+      for (let i = 0; i < balls.length; i++) {
+        const current = balls[i];
+        const target = i === 0 ? mouse : balls[i - 1];
+
+        current.x += (target.x - current.x) / current.damp;
+        current.y += (target.y - current.y) / current.damp;
+
+        current.el.style.transform =
+          `translate3d(${current.x - current.size / 2}px, ${current.y - current.size / 2}px, 0)`;
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    function shadeColor(hex, percent) {
+      const num = parseInt(hex.replace("#", ""), 16);
+      const amt = Math.round(2.55 * percent);
+      const r = Math.max(0, Math.min(255, (num >> 16) + amt));
+      const g = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
+      const b = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+
+      return "#" + (
+        0x1000000 +
+        r * 0x10000 +
+        g * 0x100 +
+        b
+      ).toString(16).slice(1);
+    }
+  </script>
+</body>
+</html>
